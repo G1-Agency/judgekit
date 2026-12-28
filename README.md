@@ -12,6 +12,7 @@ tests, scores it, flags signs of cheating, and writes a report a person can act 
 | **What you get** | One command, one report: pass rate, score, status and warning flags per answer |
 | **Stack** | Python 3.10+, standard library only at runtime; pytest, ruff, mypy, GitHub Actions |
 | **Stage** | Working tool with bundled examples. Not deployed for a client |
+| **Part of** | G1 Agency, Tools line. Machine-readable card: [`g1.json`](g1.json) |
 
 ## The problem
 
