@@ -18,3 +18,7 @@ jobs:
       - run: ruff check .
       - run: mypy
       - run: pytest -q
+      - name: Score the bundled examples
+        run: |
+          judgekit run examples/tasks examples/solutions --out out
+          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
