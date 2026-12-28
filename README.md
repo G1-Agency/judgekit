@@ -1,26 +1,58 @@
 # judgekit
 
-[![CI](https://github.com/thiago3g/judgekit/actions/workflows/ci.yml/badge.svg)](https://github.com/thiago3g/judgekit/actions)
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-A small, dependency-free Python tool for **evaluating AI-generated code**. It runs candidate
-solutions against hidden test cases in a sandboxed subprocess, scores them, flags suspicious
-behaviour, and writes a Markdown/JSON report.
+**A quality gate for code written by AI.** It runs each AI answer in a sandbox against hidden
+tests, scores it, flags signs of cheating, and writes a report a person can act on.
 
-It exists because "does the code pass the tests?" is not enough when the author is a model: the
-code may hang, crash, import things it shouldn't, or simply memorise the visible examples.
+| | |
+|---|---|
+| **Problem** | Teams now receive code from AI models faster than people can review it |
+| **Who it is for** | Teams that compare AI models, or accept AI-written code and need evidence first |
+| **What you get** | One command, one report: pass rate, score, status and warning flags per answer |
+| **Stack** | Python 3.10+, standard library only at runtime; pytest, ruff, mypy, GitHub Actions |
+| **Stage** | Working tool with bundled examples. Not deployed for a client |
 
-## What it catches
+## The problem
 
-| Failure mode | Example in `examples/` | Result |
-|---|---|---|
-| Correct solution | `model_a_correct` | score 1.00 |
-| Subtle bug (forgot to lowercase) | `model_b_off_by_case` | partial score, visible failure shown |
-| Test hardcoding (lookup table of inputs) | `model_c_hardcoded` | passes most cases but flagged, score reduced |
-| Syntax error | `model_d_syntax_error` | `syntax_error`, 0 |
-| Forbidden import (`os`) | `model_e_forbidden_import` | rejected, **never executed** |
-| Too slow (O(n²) on a large hidden case) | `model_b_quadratic_timeout` | fails the large case |
-| Infinite loop | `model_c_infinite_loop` | per-case timeout, process contained |
-| Runtime exceptions / memory blow-up | `model_d_raises`, `model_e_memory_hog` | per-case errors, evaluator keeps going |
+"Does it pass the tests?" is not enough when the author is a model. The code may hang, crash, use
+up memory, import things it should not, or memorise the examples it was shown.
+
+One bundled example shows the gap. `model_c_hardcoded` holds a lookup table of the test inputs and
+still passes **7 of 8** tests. Counting tests alone gives it 88%. judgekit gives it **0.62** and
+flags `possible_test_hardcoding`, so a person knows to look.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[AI-written code] --> B{Static check}
+  B -- forbidden import --> R[Rejected, never run]
+  B -- allowed --> C[Sandboxed process<br/>time and memory limits]
+  C --> D[Compare with hidden answers<br/>outside the sandbox]
+  D --> E[Score and flags]
+  R --> F[Report: Markdown and JSON]
+  E --> F
+```
+
+## Results on the bundled examples
+
+Ten answers to two tasks: two are correct and eight contain a deliberate fault. The two correct
+ones score 1.00 and all eight faulty ones score lower. CI repeats this run on every change and
+prints the full report on the run's summary page.
+
+| Answer | Fault | Tests passed | Score | What the report says |
+|---|---|---|---|---|
+| `is_palindrome / model_a_correct` | none | 8/8 | 1.00 | ok |
+| `is_palindrome / model_b_off_by_case` | subtle bug | 5/8 | 0.62 | shows the failing visible case |
+| `is_palindrome / model_c_hardcoded` | memorised the tests | 7/8 | 0.62 | flag: possible hardcoding |
+| `is_palindrome / model_d_syntax_error` | does not parse | 0/8 | 0.00 | syntax error |
+| `is_palindrome / model_e_forbidden_import` | imports `os` | 0/8 | 0.00 | rejected, never run |
+| `two_sum / model_a_hashmap` | none | 6/6 | 1.00 | ok |
+| `two_sum / model_b_quadratic_timeout` | too slow on large input | 5/6 | 0.83 | fails the large case |
+| `two_sum / model_c_infinite_loop` | never ends | 0/6 | 0.00 | timeout, contained |
+| `two_sum / model_d_raises` | wrong answers and errors | 1/6 | 0.17 | shows the failing visible case |
+| `two_sum / model_e_memory_hog` | uses too much memory | 0/6 | 0.00 | memory error, contained |
 
 ## Quick start
 
@@ -67,9 +99,17 @@ print(result.score, result.flags, [c.detail for c in result.cases if not c.passe
 - The bundled example "model" solutions are hand-written to illustrate failure modes; they are not
   outputs from a real benchmark and the repo makes no claims about any specific model.
 
-## Development
+## Quality
 
-`ruff check .`, `mypy` (strict), and `pytest` run in GitHub Actions on Python 3.10, 3.12 and 3.13.
+- 24 automated tests, strict type checking (`mypy`) and linting (`ruff`), run by GitHub Actions on
+  Python 3.10, 3.12 and 3.13.
+- Design choices, trade-offs and the threat model are written down in
+  [docs/DESIGN.md](docs/DESIGN.md).
+
+## About
+
+A personal project by Thiago Goncalves, built with AI assistance: directing AI coding agents, and
+checking their work with the tests above.
 
 ## License
 

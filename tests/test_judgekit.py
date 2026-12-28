@@ -128,3 +128,17 @@ def test_cli_writes_reports(tmp_path: Path) -> None:
 def test_task_loading() -> None:
     t = Task.from_file(EX / "tasks" / "is_palindrome.json")
     assert t.entrypoint == "is_palindrome" and len(t.cases) == 8
+
+
+def test_readme_results_match_a_real_run() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    rows = {
+        c[0]: (c[2], c[3])
+        for line in readme.splitlines()
+        if line.startswith("| `") and len(c := [x.strip() for x in line.strip("|").split("|")]) == 5
+    }
+    real = {
+        f"`{r.task_id} / {r.solution}`": (f"{r.passed}/{len(r.cases)}", f"{r.score:.2f}")
+        for r in run(EX / "tasks", EX / "solutions").results
+    }
+    assert rows == real
