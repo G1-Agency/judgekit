@@ -108,8 +108,8 @@ print(result.score, result.flags, [c.detail for c in result.cases if not c.passe
 
 ## About
 
-A personal project by Thiago Goncalves, built with AI assistance: directing AI coding agents, and
-checking their work with the tests above.
+A personal project by Thiago Guimaraes Goncalves, built with AI assistance: directing AI coding
+agents, and checking their work with the tests above.
 
 ## License
 
