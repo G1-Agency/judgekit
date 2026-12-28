@@ -1,0 +1,17 @@
+{
+  "id": "repo-judgekit",
+  "name": "judgekit",
+  "one_line": "A quality gate for code written by AI",
+  "line": "Tools",
+  "state": "tested",
+  "visibility": "public",
+  "test": "pytest -q",
+  "interfaces": [
+    {
+      "kind": "cli",
+      "how": "judgekit run TASKS SOLUTIONS --out OUT",
+      "status": "on"
+    }
+  ],
+  "next": null
+}
